@@ -115,3 +115,30 @@ st.caption(
 )
 
 st.success("Dashboard berhasil dimuat.")
+
+# ==========================================
+# TES KONEKSI GEMINI AI
+# ==========================================
+
+st.divider()
+st.subheader("🧠 TES KONEKSI GEMINI AI")
+
+if st.button("UJI KONEKSI GEMINI", type="primary", use_container_width=True):
+    try:
+        from google import genai
+
+        api_key = st.secrets["GOOGLE_API_KEY"]
+        client = genai.Client(api_key=api_key)
+
+        with st.spinner("Menghubungkan ke Gemini AI..."):
+            response = client.models.generate_content(
+                model="gemini-3.8-flash",
+                contents="Jawab singkat: Gemini AI berhasil terhubung!"
+            )
+
+        st.success("KONEKSI GEMINI BERHASIL!")
+        st.write(response.text)
+
+    except Exception as e:
+        st.error("Koneksi belum berhasil.")
+        st.code(str(e))
