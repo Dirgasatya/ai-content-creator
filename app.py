@@ -132,7 +132,7 @@ if st.button("UJI KONEKSI GEMINI", type="primary", use_container_width=True):
 
         with st.spinner("Menghubungkan ke Gemini AI..."):
             response = client.models.generate_content(
-                model="gemini-3.8-flash",
+                model="gemini-3.5-flash",
                 contents="Jawab singkat: Gemini AI berhasil terhubung!"
             )
 
