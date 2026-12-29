@@ -444,9 +444,12 @@ Caption untuk media sosial.
 HASHTAG:
 Hashtag yang relevan.
 
+KATA_KUNCI_VISUAL:
+Buat 3 sampai 5 kata kunci pencarian gambar
+dalam bahasa Inggris yang relevan dengan topik.
+
 VISUAL:
-Jelaskan konsep gambar yang dibutuhkan
-untuk video ini.
+Jelaskan adegan visual yang cocok untuk video.
 
 Jangan mengarang fakta atau statistik.
 """
