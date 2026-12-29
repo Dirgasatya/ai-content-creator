@@ -400,6 +400,95 @@ st.caption(
 
 st.success("Dashboard berhasil dimuat.")
 # ==========================================
+# VIDEO PRODUCTION ENGINE
+# ==========================================
+
+st.divider()
+st.subheader("🎬 Video Production Engine")
+
+st.write("Buat video MP4 dari gambar dan audio narasi.")
+
+uploaded_image = st.file_uploader(
+    "Upload gambar atau visual video",
+    type=["jpg", "jpeg", "png"]
+)
+
+uploaded_audio = st.file_uploader(
+    "Upload audio narasi MP3",
+    type=["mp3"]
+)
+
+video_duration = st.slider(
+    "Durasi video (detik)",
+    min_value=10,
+    max_value=60,
+    value=30
+)
+
+if st.button("🎬 BUAT VIDEO MP4", type="primary"):
+
+    if uploaded_image is None or uploaded_audio is None:
+        st.warning("Upload gambar dan audio terlebih dahulu.")
+
+    else:
+        try:
+            import tempfile
+            import os
+            from moviepy import ImageClip, AudioFileClip
+
+            with tempfile.TemporaryDirectory() as temp_dir:
+
+                image_path = os.path.join(temp_dir, "visual.png")
+                audio_path = os.path.join(temp_dir, "narasi.mp3")
+                video_path = os.path.join(temp_dir, "hasil_video.mp4")
+
+                with open(image_path, "wb") as f:
+                    f.write(uploaded_image.getvalue())
+
+                with open(audio_path, "wb") as f:
+                    f.write(uploaded_audio.getvalue())
+
+                audio_clip = AudioFileClip(audio_path)
+
+                duration = min(
+                    video_duration,
+                    audio_clip.duration
+                )
+
+                image_clip = (
+                    ImageClip(image_path)
+                    .with_duration(duration)
+                    .with_audio(audio_clip.subclipped(0, duration))
+                )
+
+                image_clip.write_videofile(
+                    video_path,
+                    fps=24,
+                    codec="libx264",
+                    audio_codec="aac",
+                    logger=None
+                )
+
+                with open(video_path, "rb") as f:
+                    video_bytes = f.read()
+
+                st.video(video_bytes)
+
+                st.download_button(
+                    "⬇️ DOWNLOAD VIDEO MP4",
+                    data=video_bytes,
+                    file_name="video_ai.mp4",
+                    mime="video/mp4"
+                )
+
+                audio_clip.close()
+                image_clip.close()
+
+                st.success("Video MP4 berhasil dibuat!")
+
+        except Exception as e:
+            st.error(f"Gagal membuat video: {e}")
+# ==========================================
 # AI VOICE GENERATOR
 # ==========================================
 
