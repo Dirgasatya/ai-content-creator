@@ -517,6 +517,176 @@ if st.session_state.get("auto_content"):
     )
 
 st.divider()
+
+# ==========================================
+# AUTOMATIC VISUAL SEARCH ENGINE
+# ==========================================
+
+if st.session_state.get("auto_content"):
+
+    current_content = st.session_state["auto_content"]
+
+    if st.session_state.get("auto_visual_source") != current_content:
+
+        import re
+        import requests
+
+        st.subheader("🖼️ Automatic Visual Generator")
+
+        try:
+            visual_match = re.search(
+                r"KATA_KUNCI_VISUAL\s*:\s*(.*?)(?=\n[A-Z][A-Z_ ]{2,}\s*:|\Z)",
+                current_content,
+                re.IGNORECASE | re.DOTALL
+            )
+
+            if visual_match:
+                visual_query = visual_match.group(1).strip()
+            else:
+                title_match = re.search(
+                    r"JUDUL\s*:\s*(.*?)(?=\n[A-Z][A-Z_ ]{2,}\s*:|\Z)",
+                    current_content,
+                    re.IGNORECASE | re.DOTALL
+                )
+                visual_query = (
+                    title_match.group(1).strip()
+                    if title_match
+                    else "documentary storytelling"
+                )
+
+            visual_query = re.sub(
+                r"\s+", " ", visual_query
+            )[:180]
+
+            with st.spinner("Mencari gambar yang sesuai..."):
+
+                api_url = "https://commons.wikimedia.org/w/api.php"
+
+                params = {
+                    "action": "query",
+                    "generator": "search",
+                    "gsrsearch": "filetype:bitmap " + visual_query,
+                    "gsrnamespace": 6,
+                    "gsrlimit": 10,
+                    "prop": "imageinfo",
+                    "iiprop": "url|extmetadata",
+                    "iiurlwidth": 1280,
+                    "format": "json"
+                }
+
+                headers = {
+                    "User-Agent": "AIContentCreator/1.0 (Streamlit app)"
+                }
+
+                response = requests.get(
+                    api_url,
+                    params=params,
+                    headers=headers,
+                    timeout=25
+                )
+
+                response.raise_for_status()
+
+                data = response.json()
+                pages = data.get("query", {}).get("pages", {})
+
+                selected_image = None
+
+                for page in sorted(
+                    pages.values(),
+                    key=lambda x: x.get("index", 999)
+                ):
+                    image_info = page.get("imageinfo", [])
+
+                    if image_info:
+                        info = image_info[0]
+
+                        image_url = info.get("thumburl") or info.get("url")
+
+                        if image_url:
+                            selected_image = {
+                                "url": image_url,
+                                "source": info.get("descriptionurl", ""),
+                                "metadata": info.get("extmetadata", {})
+                            }
+                            break
+
+                if selected_image:
+
+                    image_response = requests.get(
+                        selected_image["url"],
+                        headers=headers,
+                        timeout=30
+                    )
+
+                    image_response.raise_for_status()
+
+                    st.session_state["auto_image"] = (
+                        image_response.content
+                    )
+
+                    st.session_state["auto_image_source"] = current_content
+
+                    metadata = selected_image["metadata"]
+
+                    artist = metadata.get("Artist", {}).get(
+                        "value", "Tidak dicantumkan"
+                    )
+
+                    license_name = metadata.get(
+                        "LicenseShortName", {}
+                    ).get("value", "Periksa lisensi sumber")
+
+                    st.session_state["auto_image_artist"] = artist
+                    st.session_state["auto_image_license"] = license_name
+                    st.session_state["auto_image_url"] = selected_image["source"]
+
+                    st.success("Visual berhasil ditemukan!")
+
+                else:
+                    st.session_state["auto_image_source"] = current_content
+                    st.warning(
+                        "Belum ditemukan gambar yang cocok. "
+                        "Coba hasilkan konten dengan topik lain."
+                    )
+
+        except Exception as e:
+            st.error("Pencarian visual gagal.")
+            st.code(str(e))
+
+    if st.session_state.get("auto_image_source") == current_content:
+
+        if st.session_state.get("auto_image"):
+
+            st.markdown("### Hasil Visual Otomatis")
+
+            st.image(
+                st.session_state["auto_image"],
+                use_container_width=True
+            )
+
+            st.caption(
+                "Pembuat: " +
+                st.session_state.get(
+                    "auto_image_artist", "Tidak dicantumkan"
+                )
+            )
+
+            st.caption(
+                "Lisensi: " +
+                st.session_state.get(
+                    "auto_image_license", "Periksa lisensi sumber"
+                )
+            )
+
+            image_source_url = st.session_state.get(
+                "auto_image_url", ""
+            )
+
+            if image_source_url:
+                st.markdown(
+                    f"[Lihat sumber dan ketentuan penggunaan gambar]({image_source_url})"
+                )
 st.subheader("📤 Publishing Center")
 
 for platform in platforms:
