@@ -378,6 +378,140 @@ if st.session_state.get("script_result"):
         mime="text/plain",
         use_container_width=True
     )
+    
+# ==========================================
+# AUTOMATIC CONTENT ENGINE
+# ==========================================
+
+st.divider()
+st.subheader("🤖 AUTOMATIC CONTENT ENGINE")
+
+st.write(
+    "Buat topik, naskah, dan audio narasi "
+    "secara otomatis dengan satu tombol."
+)
+
+if st.button(
+    "🚀 GENERATE CONTENT OTOMATIS",
+    type="primary",
+    use_container_width=True
+):
+
+    try:
+        import re
+        import io
+        from gtts import gTTS
+
+        with st.spinner(
+            "AI sedang memilih topik dan membuat naskah..."
+        ):
+
+            selected_niche = (
+                manual_niche
+                if niche_mode == "Pilih manual" and manual_niche.strip()
+                else "Pilih niche terbaik berdasarkan peluang konten"
+            )
+
+            prompt = f"""
+Kamu adalah AI Content Director profesional.
+
+Pilih satu topik konten menarik untuk niche:
+{selected_niche}
+
+Bahasa: {language}
+Platform: {", ".join(platforms)}
+Durasi: {video_duration}
+
+Buat konten orisinal yang menarik dan informatif.
+
+Gunakan format berikut:
+
+JUDUL:
+Judul video.
+
+HOOK:
+Kalimat pembuka yang kuat.
+
+NARASI:
+Narasi lengkap untuk dibacakan.
+Gunakan bahasa alami dan sesuai durasi.
+
+AKHIR_NARASI
+
+CAPTION:
+Caption untuk media sosial.
+
+HASHTAG:
+Hashtag yang relevan.
+
+VISUAL:
+Jelaskan konsep gambar yang dibutuhkan
+untuk video ini.
+
+Jangan mengarang fakta atau statistik.
+"""
+
+            result = run_gemini(prompt)
+
+        match = re.search(
+            r"NARASI:\s*(.*?)\s*AKHIR_NARASI",
+            result,
+            re.IGNORECASE | re.DOTALL
+        )
+
+        if not match:
+            st.error(
+                "AI belum menghasilkan format narasi yang sesuai."
+            )
+        else:
+            narration = match.group(1).strip()
+
+            with st.spinner("Membuat audio narasi otomatis..."):
+
+                lang_code = (
+                    "id" if language == "Indonesia" else "en"
+                )
+
+                tts = gTTS(
+                    text=narration,
+                    lang=lang_code
+                )
+
+                audio_buffer = io.BytesIO()
+                tts.write_to_fp(audio_buffer)
+
+                st.session_state["auto_content"] = result
+                st.session_state["auto_narration"] = narration
+                st.session_state["auto_audio"] = (
+                    audio_buffer.getvalue()
+                )
+
+            st.success("Produksi tahap pertama berhasil!")
+
+    except Exception as e:
+        st.error("Produksi otomatis belum berhasil.")
+        st.code(str(e))
+
+
+if st.session_state.get("auto_content"):
+
+    st.markdown("### 📝 Hasil Konten Otomatis")
+
+    st.markdown(st.session_state["auto_content"])
+
+    st.markdown("### 🎙️ Audio Narasi")
+
+    st.audio(
+        st.session_state["auto_audio"],
+        format="audio/mp3"
+    )
+
+    st.download_button(
+        "⬇️ DOWNLOAD AUDIO",
+        data=st.session_state["auto_audio"],
+        file_name="narasi_otomatis.mp3",
+        mime="audio/mpeg"
+    )
 
 st.divider()
 st.subheader("📤 Publishing Center")
