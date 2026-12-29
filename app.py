@@ -559,6 +559,114 @@ if st.session_state.get("auto_content"):
             )[:180]
 
             with st.spinner("Mencari gambar yang sesuai..."):
+                
+api_url = "https://commons.wikimedia.org/w/api.php"
+
+headers = {
+    "User-Agent": "AIContentCreator/1.0 (Streamlit app)"
+}
+
+# Ambil beberapa variasi kata kunci
+keyword_list = [
+    visual_query,
+    visual_query.split(",")[0],
+    " ".join(visual_query.split()[:3]),
+    "documentary " + visual_query
+]
+
+selected_image = None
+
+with st.spinner("Mencari gambar dengan beberapa kata kunci..."):
+
+    for keyword in keyword_list:
+
+        params = {
+            "action": "query",
+            "generator": "search",
+            "gsrsearch": keyword,
+            "gsrnamespace": 6,
+            "gsrlimit": 8,
+            "prop": "imageinfo",
+            "iiprop": "url|extmetadata",
+            "iiurlwidth": 1280,
+            "format": "json"
+        }
+
+        response = requests.get(
+            api_url,
+            params=params,
+            headers=headers,
+            timeout=25
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+        pages = data.get("query", {}).get("pages", {})
+
+        for page in sorted(
+            pages.values(),
+            key=lambda x: x.get("index", 999)
+        ):
+
+            image_info = page.get("imageinfo", [])
+
+            if image_info:
+                info = image_info[0]
+                image_url = (
+                    info.get("thumburl")
+                    or info.get("url")
+                )
+
+                if image_url:
+                    selected_image = {
+                        "url": image_url,
+                        "source": info.get("descriptionurl", ""),
+                        "metadata": info.get("extmetadata", {})
+                    }
+                    break
+
+        if selected_image:
+            break
+
+    if selected_image:
+
+        image_response = requests.get(
+            selected_image["url"],
+            headers=headers,
+            timeout=30
+        )
+
+        image_response.raise_for_status()
+
+        st.session_state["auto_image"] = (
+            image_response.content
+        )
+
+        st.session_state["auto_image_source"] = current_content
+
+        metadata = selected_image["metadata"]
+
+        artist = metadata.get(
+            "Artist", {}
+        ).get("value", "Tidak dicantumkan")
+
+        license_name = metadata.get(
+            "LicenseShortName", {}
+        ).get("value", "Periksa lisensi sumber")
+
+        st.session_state["auto_image_artist"] = artist
+        st.session_state["auto_image_license"] = license_name
+        st.session_state["auto_image_url"] = selected_image["source"]
+
+        st.success("Visual berhasil ditemukan!")
+
+    else:
+        st.session_state["auto_visual_source"] = current_content
+
+        st.warning(
+            "Gambar belum ditemukan. Silakan coba topik lain."
+        )
 
         except Exception as e:
             st.error("Pencarian visual gagal.")
