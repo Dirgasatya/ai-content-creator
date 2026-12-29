@@ -244,29 +244,142 @@ if st.session_state.get("research_result"):
 
 st.divider()
 
+
 # ==========================================
-# CONTENT GENERATOR
+# AI SCRIPT GENERATOR
 # ==========================================
 
-st.subheader("🎬 AI Content Generator")
+st.subheader("🎬 AI Script Generator")
 
-topic = st.text_input(
-    "Topik konten",
-    placeholder="Kosongkan untuk menggunakan ide otomatis"
+st.write(
+    "Pilih ide konten dan biarkan AI membuat "
+    "naskah video lengkap untuk TikTok dan YouTube Shorts."
 )
 
-if st.button("BUAT IDE KONTEN", use_container_width=True):
-    st.info(
-        "AI Script Generator akan diaktifkan "
-        "setelah AI Research Engine berhasil diuji."
+research_result = st.session_state.get("research_result", "")
+
+topic = st.text_input(
+    "Judul atau topik video",
+    placeholder="Contoh: 5 fakta psikologi manusia yang mengejutkan"
+)
+
+if st.button(
+    "✨ GENERATE VIDEO SCRIPT",
+    type="primary",
+    use_container_width=True
+):
+
+    if not topic.strip():
+        st.warning("Masukkan judul atau topik video terlebih dahulu.")
+
+    elif not platforms:
+        st.warning("Pilih minimal satu platform publikasi.")
+
+    else:
+        try:
+            with st.spinner("AI sedang menulis naskah video..."):
+
+                prompt = f"""
+Kamu adalah penulis naskah video pendek profesional.
+
+Buat satu naskah video orisinal berdasarkan informasi berikut.
+
+TOPIK:
+{topic}
+
+BAHASA:
+{language}
+
+DURASI:
+{video_duration}
+
+PLATFORM:
+{", ".join(platforms)}
+
+TARGET PRODUKSI:
+{daily_target} video per hari.
+
+HASIL RISET NICHE SEBELUMNYA:
+{research_result[:10000] if research_result else "Belum tersedia."}
+
+Buat hasil dengan struktur berikut:
+
+1. JUDUL VIDEO
+Buat judul menarik dan relevan.
+
+2. HOOK 3 DETIK PERTAMA
+Kalimat pembuka yang membuat penonton ingin lanjut menonton.
+
+3. NASKAH NARASI
+Buat narasi lengkap sesuai durasi yang dipilih.
+Gunakan bahasa alami, menarik, dan mudah dipahami.
+Jangan terlalu bertele-tele.
+
+4. STORYBOARD / ARAHAN VISUAL
+Bagi video menjadi beberapa adegan.
+Untuk setiap adegan tuliskan:
+- Perkiraan durasi
+- Visual yang harus ditampilkan
+- Narasi yang dibacakan
+- Teks yang tampil di layar
+
+5. SUBTITLE
+Susun subtitle sesuai urutan narasi.
+Buat kalimat pendek dan mudah dibaca.
+
+6. AUDIO
+Berikan rekomendasi karakter suara narator,
+musik latar, dan efek suara.
+
+7. CAPTION DAN DESKRIPSI
+Buat caption yang cocok untuk platform pilihan.
+
+8. HASHTAG
+Berikan hashtag relevan, jangan menggunakan
+hashtag yang tidak berhubungan dengan topik.
+
+9. CALL TO ACTION
+Ajak penonton berkomentar, menyukai,
+atau mengikuti akun.
+
+10. SARAN THUMBNAIL
+Berikan konsep visual thumbnail dan teks singkat.
+
+PENTING:
+- Jangan menyalin karya orang lain.
+- Jangan membuat klaim fakta palsu.
+- Jangan menjanjikan konten pasti viral.
+- Pastikan narasi sesuai durasi.
+- Buat hasil siap digunakan untuk produksi video.
+"""
+
+                script_result = run_gemini(prompt)
+
+                st.session_state["script_result"] = script_result
+                st.session_state["script_topic"] = topic
+
+        except Exception as e:
+            st.error("Pembuatan naskah gagal.")
+            st.code(str(e))
+
+
+if st.session_state.get("script_result"):
+
+    st.success("NASKAH VIDEO BERHASIL DIBUAT!")
+
+    st.markdown(
+        st.session_state["script_result"]
+    )
+
+    st.download_button(
+        "📥 DOWNLOAD NASKAH VIDEO",
+        data=st.session_state["script_result"],
+        file_name="naskah_video.txt",
+        mime="text/plain",
+        use_container_width=True
     )
 
 st.divider()
-
-# ==========================================
-# PUBLISHING CENTER
-# ==========================================
-
 st.subheader("📤 Publishing Center")
 
 for platform in platforms:
