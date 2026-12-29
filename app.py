@@ -399,3 +399,61 @@ st.caption(
 )
 
 st.success("Dashboard berhasil dimuat.")
+# ==========================================
+# AI VOICE GENERATOR
+# ==========================================
+
+st.divider()
+st.subheader("🎙️ AI Voice Generator")
+
+st.write("Ubah naskah menjadi suara otomatis.")
+
+voice_text = st.text_area(
+    "Masukkan teks narasi",
+    height=180,
+    placeholder="Masukkan naskah video di sini..."
+)
+
+voice_language = st.selectbox(
+    "Bahasa suara",
+    ["Indonesia", "English"]
+)
+
+slow_voice = st.checkbox("Gunakan suara lebih lambat")
+
+if st.button("GENERATE SUARA", type="primary"):
+
+    if not voice_text.strip():
+        st.warning("Masukkan teks narasi terlebih dahulu.")
+
+    else:
+        try:
+            from gtts import gTTS
+            import io
+
+            lang_code = "id" if voice_language == "Indonesia" else "en"
+
+            tts = gTTS(
+                text=voice_text,
+                lang=lang_code,
+                slow=slow_voice
+            )
+
+            audio_buffer = io.BytesIO()
+            tts.write_to_fp(audio_buffer)
+
+            audio_data = audio_buffer.getvalue()
+
+            st.audio(audio_data, format="audio/mp3")
+
+            st.download_button(
+                "⬇️ DOWNLOAD AUDIO MP3",
+                data=audio_data,
+                file_name="narasi_ai.mp3",
+                mime="audio/mpeg"
+            )
+
+            st.success("Suara berhasil dibuat!")
+
+        except Exception as e:
+            st.error(f"Gagal membuat suara: {e}")
